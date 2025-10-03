@@ -40,7 +40,7 @@ services:
       - mysql-data:/var/lib/mysql
       - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
     ports:
-      - "3306:3306"
+      - "${MYSQL_HOST_PORT:-3306}:3306"
     networks:
       - bot-network
     healthcheck:

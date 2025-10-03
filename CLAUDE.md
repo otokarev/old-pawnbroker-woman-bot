@@ -28,14 +28,20 @@ DB_NAME=botdb
 DB_USER=botuser
 DB_PASSWORD=botpassword
 DB_ROOT_PASSWORD=rootpassword
+
+# MySQL host port (external port mapping for docker-compose)
+MYSQL_HOST_PORT=3306
 ```
 
 **For Docker deployment:**
 - `DB_HOST=mysql` (Docker service name)
+- `MYSQL_HOST_PORT` - external port to expose MySQL (default: 3306)
+  - Change to `3307` if port 3306 is already in use on your host
 - Other settings can use defaults
 
 **For local development:**
 - `DB_HOST=localhost`
+- `DB_PORT=3306` (or custom port if MySQL runs on different port)
 - Ensure MySQL is running locally
 
 ### 3. Initialize Database
@@ -244,12 +250,13 @@ LOG_LEVEL         - debug|info|warn|error
 DEBUG             - true|false
 
 # Database
-DB_HOST           - MySQL host (default: mysql)
+DB_HOST           - MySQL host (default: mysql for docker, localhost for local)
 DB_PORT           - MySQL port (default: 3306)
 DB_NAME           - database name (default: botdb)
 DB_USER           - database user (default: botuser)
 DB_PASSWORD       - database password (default: botpassword)
 DB_ROOT_PASSWORD  - MySQL root password (for docker-compose only)
+MYSQL_HOST_PORT   - external MySQL port mapping (default: 3306, docker-compose only)
 ```
 
 ## Docker Deployment
@@ -295,6 +302,9 @@ DB_NAME=botdb
 DB_USER=botuser
 DB_PASSWORD=botpassword
 DB_ROOT_PASSWORD=rootpassword
+
+# MySQL host port (change if 3306 is already in use)
+MYSQL_HOST_PORT=3306
 ```
 
 ### Database Management
@@ -304,8 +314,11 @@ DB_ROOT_PASSWORD=rootpassword
 # Via docker-compose
 docker-compose exec mysql mysql -u botuser -p botdb
 
-# Via local client
+# Via local client (use MYSQL_HOST_PORT from .env)
 mysql -h localhost -P 3306 -u botuser -p botdb
+
+# If using custom port (e.g., MYSQL_HOST_PORT=3307)
+mysql -h localhost -P 3307 -u botuser -p botdb
 ```
 
 **View logs:**
@@ -325,50 +338,3 @@ docker-compose exec -T mysql mysql -u root -p botdb < backup.sql
 **Schema initialization:**
 - Schema is automatically created from `scripts/init.sql` on first startup
 - To reinitialize, remove volume: `docker-compose down -v`
-
-### Database Usage in Code
-
-**Connection initialization:**
-```go
-cfg := database.Config{
-	Host:     os.Getenv("DB_HOST"),
-	Port:     os.Getenv("DB_PORT"),
-	User:     os.Getenv("DB_USER"),
-	Password: os.Getenv("DB_PASSWORD"),
-	DBName:   os.Getenv("DB_NAME"),
-}
-
-conn, err := database.NewConnection(cfg)
-if err != nil {
-	log.Fatal(err)
-}
-defer conn.Close()
-```
-
-**Working with users via Repository:**
-```go
-// Create repository
-userRepo := repository.NewUserRepository(conn.DB)
-
-// Save/update user
-user := &models.User{
-	ID:        update.Message.From.ID,
-	Username:  update.Message.From.UserName,
-	FirstName: update.Message.From.FirstName,
-	LastName:  update.Message.From.LastName,
-}
-err := userRepo.Create(user)
-
-// Get user
-user, err := userRepo.GetByID(12345)
-
-// State management
-state := &models.UserState{
-	UserID: 12345,
-	State:  "awaiting_input",
-	Data:   `{"step": 1, "context": "registration"}`,
-}
-err := userRepo.SetState(state)
-
-currentState, err := userRepo.GetState(12345)
-```
