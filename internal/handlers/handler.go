@@ -112,7 +112,7 @@ func (h *MessageHandler) handleMainMenu(update tgbotapi.Update) {
 			State:  models.StateBorrowWaitingUsername,
 			Data:   "{}",
 		})
-		h.sendMessage(userID, "Введите username человека, которому вы заняли (например: @username):")
+		h.sendMessage(userID, "Введите username человека, у которого вы занимаете (например: @username):")
 
 	case "Вернуть":
 		h.userRepo.SetState(&models.UserState{
@@ -138,22 +138,22 @@ func (h *MessageHandler) handleBorrowUsername(update tgbotapi.Update) {
 	username := strings.TrimPrefix(update.Message.Text, "@")
 
 	// Validate user exists
-	borrower, err := h.userRepo.GetByUsername(username)
+	lender, err := h.userRepo.GetByUsername(username)
 	if err != nil {
 		log.Printf("Error getting user by username: %v", err)
 		h.sendMessage(userID, "Произошла ошибка. Попробуйте снова.")
 		return
 	}
 
-	if borrower == nil {
+	if lender == nil {
 		h.sendMessage(userID, "Пользователь не найден. Попробуйте снова или отмените командой /start")
 		return
 	}
 
 	// Save username in state
 	stateData := map[string]interface{}{
-		"borrower_id": borrower.ID,
-		"username":    username,
+		"lender_id": lender.ID,
+		"username":  username,
 	}
 	dataJSON, _ := json.Marshal(stateData)
 
@@ -178,15 +178,15 @@ func (h *MessageHandler) handleBorrowAmount(update tgbotapi.Update) {
 		return
 	}
 
-	// Get borrower from state
+	// Get lender from state
 	state, _ := h.userRepo.GetState(userID)
 	var stateData map[string]interface{}
 	json.Unmarshal([]byte(state.Data), &stateData)
 
-	borrowerID := int64(stateData["borrower_id"].(float64))
+	lenderID := int64(stateData["lender_id"].(float64))
 
-	// Create transaction (borrower borrowed from current user)
-	_, err = h.txService.CreateTransaction(borrowerID, userID, amount)
+	// Create transaction (current user borrowed from lender)
+	_, err = h.txService.CreateTransaction(lenderID, userID, amount)
 	if err != nil {
 		log.Printf("Error creating transaction: %v", err)
 		h.sendMessage(userID, "Произошла ошибка при создании транзакции.")
@@ -200,7 +200,7 @@ func (h *MessageHandler) handleBorrowAmount(update tgbotapi.Update) {
 		Data:   "{}",
 	})
 
-	msg := fmt.Sprintf("✅ Записано: @%s занял у вас %.2f", stateData["username"], amount)
+	msg := fmt.Sprintf("✅ Записано: вы заняли у @%s %.2f", stateData["username"], amount)
 	msgObj := tgbotapi.NewMessage(userID, msg)
 	msgObj.ReplyMarkup = h.getMainKeyboard()
 	h.bot.Send(msgObj)

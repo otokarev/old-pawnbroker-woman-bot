@@ -223,7 +223,7 @@ The **Transaction** entity represents a transaction between users:
 - `CreateTransaction(from, to, amount)` - creates a new transaction with status `completed`, validates amount > 0, checks if users exist
 - `GetCreditBalance(from, to) decimal(8,2)` - calculates credit balance between two users:
   - Returns credit balance showing how much `to` owes to `from`
-  - Formula: `SUM(amount) WHERE from_user_id = to AND to_user_id = from AND status = 'completed' - SUM(amount) WHERE from_user_id = from AND to_user_id = to AND status = 'completed'`
+  - Formula: `SUM(amount) WHERE from_user_id = from AND to_user_id = to AND status = 'completed' - SUM(amount) WHERE from_user_id = to AND to_user_id = from AND status = 'completed'`
   - Returns 0.00 if no completed transactions exist
   - Positive value = `to` owes money to `from` (from is creditor)
   - Negative value = `from` owes money to `to` (from is debtor)

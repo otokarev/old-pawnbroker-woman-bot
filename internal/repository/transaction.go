@@ -106,6 +106,9 @@ func (r *TransactionRepository) GetUserTransactions(userID int64) ([]*models.Tra
 }
 
 // GetCreditBalance calculates credit balance between two users
+// Formula: SUM(amount) WHERE from_user_id = from AND to_user_id = to - SUM(amount) WHERE from_user_id = to AND to_user_id = from
+// Positive value = 'to' owes money to 'from' (from is creditor)
+// Negative value = 'from' owes money to 'to' (from is debtor)
 func (r *TransactionRepository) GetCreditBalance(from, to int64) (float64, error) {
 	query := `
 		SELECT
@@ -116,7 +119,7 @@ func (r *TransactionRepository) GetCreditBalance(from, to int64) (float64, error
 	`
 
 	var balance float64
-	err := r.db.QueryRow(query, to, from, from, to, from, to, to, from).Scan(&balance)
+	err := r.db.QueryRow(query, from, to, to, from, from, to, to, from).Scan(&balance)
 	if err != nil {
 		return 0, fmt.Errorf("failed to get credit balance: %w", err)
 	}
